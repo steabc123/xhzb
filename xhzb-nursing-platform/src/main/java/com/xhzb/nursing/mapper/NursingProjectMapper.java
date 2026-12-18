@@ -2,6 +2,8 @@ package com.xhzb.nursing.mapper;
 
 import java.util.List;
 import com.xhzb.nursing.domain.NursingProject;
+import com.xhzb.nursing.vo.NursingProjectVo;
+import org.apache.ibatis.annotations.Select;
 
 /**
  * 护理项目Mapper接口
@@ -58,4 +60,8 @@ public interface NursingProjectMapper
      * @return 结果
      */
     public int deleteNursingProjectByIds(Long[] ids);
+
+    @Select("select name label,id value from nursing_project where status = 1;")
+    List<NursingProjectVo> selectAll();
+    
 }

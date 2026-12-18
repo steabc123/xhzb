@@ -1,6 +1,8 @@
 package com.xhzb.nursing.controller;
 
 import java.util.List;
+
+import com.xhzb.nursing.vo.NursingProjectVo;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,6 +71,15 @@ public class NursingProjectController extends BaseController
         return success(nursingProjectService.selectNursingProjectById(id));
     }
 
+    /**
+     * 查询所有护理项目
+     */
+    @GetMapping("/all")
+    public AjaxResult selectAllProject() {
+       List<NursingProjectVo> nursingProjectVoList = nursingProjectService.selectAll();
+       System.out.println(nursingProjectVoList);
+       return success(nursingProjectVoList);
+    }
     /**
      * 新增护理项目
      */

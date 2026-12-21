@@ -38,6 +38,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </select>
 
+    <select id="selectNursingProjectPlanByPlanId" parameterType="Long" resultMap="NursingProjectPlanResult">
+        <include refid="selectNursingProjectPlanVo"/>
+        where plan_id = #{planId}
+    </select>
+
     <insert id="insertNursingProjectPlan" parameterType="NursingProjectPlan" useGeneratedKeys="true" keyProperty="id">
         insert into nursing_project_plan
         <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -64,6 +69,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="updateBy != null">#{updateBy},</if>
             <if test="remark != null">#{remark},</if>
          </trim>
+    </insert>
+    <insert id="insertNursingProjectPlanBatch" parameterType="java.util.List">
+        insert into nursing_project_plan
+            (plan_id, project_id, execute_time, execute_cycle, execute_frequency, create_time, remark)
+        values
+            <foreach collection="projectPlans" item="pp" separator=",">
+                (#{pp.planId},#{pp.projectId},#{pp.executeTime},#{pp.executeCycle},
+                 #{pp.executeFrequency},#{pp.createTime},#{pp.remark})
+            </foreach>
     </insert>
 
     <update id="updateNursingProjectPlan" parameterType="NursingProjectPlan">
@@ -96,5 +110,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <delete id="deleteNursingProjectPlanByPlanId" parameterType="Long">
         delete from nursing_project_plan where plan_id = #{planId}
+    </delete>
+
+    <delete id="deleteNursingProjectPlanByPlanIds" parameterType="java.util.List">
+        delete from nursing_project_plan where plan_id in
+        <foreach item="planId" collection="planIds" open="(" separator="," close=")">
+            #{planId}
+        </foreach>
     </delete>
 </mapper>

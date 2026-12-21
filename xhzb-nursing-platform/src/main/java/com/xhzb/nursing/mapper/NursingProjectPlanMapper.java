@@ -2,6 +2,8 @@ package com.xhzb.nursing.mapper;
 
 import java.util.List;
 import com.xhzb.nursing.domain.NursingProjectPlan;
+import com.xhzb.nursing.dto.NursingProjectPlanDto;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * 护理计划和项目关联Mapper接口
@@ -66,4 +68,28 @@ public interface NursingProjectPlanMapper
      * @return 结果
      */
     public int deleteNursingProjectPlanByPlanId(Long planId);
+
+    /**
+     * 根据护理计划id集合批量删除护理项目和项目关联
+     *
+     * @param planIds 护理计划主键集合
+     * @return 结果
+     */
+    public int deleteNursingProjectPlanByPlanIds(@Param("planIds") List<Long> planIds);
+
+    /**
+     * 根据护理计划id查询护理项目和项目关联列表
+     *
+     * @param planId 护理计划主键
+     * @return 护理计划和项目关联集合
+     */
+    public List<NursingProjectPlan> selectNursingProjectPlanByPlanId(Long planId);
+
+    /**
+     * 批量新增护理项目和项目关联
+     *
+     * @param projectPlans 护理项目和项目关联集合
+     * @return 结果
+     */
+    public int insertNursingProjectPlanBatch(@Param("projectPlans") List<NursingProjectPlanDto> projectPlans);
 }

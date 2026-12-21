@@ -1,7 +1,15 @@
 package com.xhzb.nursing.service.impl;
 
+import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import com.xhzb.common.exception.ServiceException;
 import com.xhzb.common.utils.DateUtils;
+import com.xhzb.nursing.dto.NursingPlanDto;
+import com.xhzb.nursing.dto.NursingProjectPlanDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,7 +21,7 @@ import com.xhzb.nursing.service.INursingPlanService;
 
 /**
  * 护理计划Service业务层处理
- * 
+ *
  * @author jiangshanping
  * @date 2026-12-17
  */
@@ -27,25 +35,30 @@ public class NursingPlanServiceImpl implements INursingPlanService
     private NursingProjectPlanMapper nursingProjectPlanMapper;
 
     /**
-     * 查询护理计划
-     * 
+     * 查询护理计划（先查护理计划，再查护理项目关联，最后合并返回）
+     *
      * @param id 护理计划主键
-     * @return 护理计划
+     * @return 护理计划（含护理项目关联）
      */
     @Override
     public NursingPlan selectNursingPlanById(Long id)
     {
+        // 先查询护理计划
         NursingPlan nursingPlan = nursingPlanMapper.selectNursingPlanById(id);
-        if (nursingPlan != null)
+        if (nursingPlan == null)
         {
-            nursingPlan.setProjectPlans(nursingProjectPlanMapper.selectNursingProjectPlanList(buildQueryByPlanId(id)));
+            throw new ServiceException("护理计划不存在");
         }
+        // 再查询护理计划关联的护理项目
+        List<NursingProjectPlan> projectPlans = nursingProjectPlanMapper.selectNursingProjectPlanByPlanId(id);
+        // 最后合并护理计划与关联数据返回
+        nursingPlan.setProjectPlans(projectPlans);
         return nursingPlan;
     }
 
     /**
      * 查询护理计划列表
-     * 
+     *
      * @param nursingPlan 护理计划
      * @return 护理计划
      */
@@ -57,45 +70,61 @@ public class NursingPlanServiceImpl implements INursingPlanService
 
     /**
      * 新增护理计划
-     * 
-     * @param nursingPlan 护理计划
+     *
+     * @param dto 护理计划
      * @return 结果
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int insertNursingPlan(NursingPlan nursingPlan)
+    public int insertNursingPlan(NursingPlanDto dto)
     {
+        if (dto == null || dto.getPlanName() == null || dto.getPlanName().trim().isEmpty())
+        {
+            throw new ServiceException("护理计划名称不能为空");
+        }
+        // 新增护理计划
+        NursingPlan nursingPlan = new NursingPlan();
+        // 明细集合由 DTO 直接驱动，此处不做属性拷贝，避免类型不一致
+        BeanUtil.copyProperties(dto, nursingPlan, "projectPlans");
         nursingPlan.setCreateTime(DateUtils.getNowDate());
         int rows = nursingPlanMapper.insertNursingPlan(nursingPlan);
-        // 保存护理项目明细
-        saveProjectPlans(nursingPlan);
+        // 保存护理项目关联
+        saveProjectPlans(dto.getProjectPlans(), nursingPlan.getId());
         return rows;
     }
 
     /**
      * 修改护理计划
-     * 
-     * @param nursingPlan 护理计划
+     *
+     * @param dto 护理计划
      * @return 结果
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int updateNursingPlan(NursingPlan nursingPlan)
+    public int updateNursingPlan(NursingPlanDto dto)
     {
+        if (dto == null || dto.getId() == null)
+        {
+            throw new ServiceException("护理计划ID不能为空");
+        }
+        // 先修改护理计划
+        NursingPlan nursingPlan = new NursingPlan();
+        BeanUtil.copyProperties(dto, nursingPlan, "projectPlans");
         nursingPlan.setUpdateTime(DateUtils.getNowDate());
         int rows = nursingPlanMapper.updateNursingPlan(nursingPlan);
-        // 明细全量覆盖：仅在传入了明细时重建，未传入（如仅修改状态）时保持原有明细
-        if (nursingPlan.getProjectPlans() != null)
+        // DTO 携带了护理项目关联时，先删除旧关联数据再添加新关联数据（明细全量覆盖）；
+        // 未携带关联数据（如仅修改状态）时保持原有明细不变
+        if (CollUtil.isNotEmpty(dto.getProjectPlans()))
         {
-            nursingProjectPlanMapper.deleteNursingProjectPlanByPlanId(nursingPlan.getId());
-            saveProjectPlans(nursingPlan);
+            nursingProjectPlanMapper.deleteNursingProjectPlanByPlanId(dto.getId());
+            saveProjectPlans(dto.getProjectPlans(), dto.getId());
         }
         return rows;
     }
 
     /**
      * 批量删除护理计划
-     * 
+     *
      * @param ids 需要删除的护理计划主键
      * @return 结果
      */
@@ -103,16 +132,20 @@ public class NursingPlanServiceImpl implements INursingPlanService
     @Transactional(rollbackFor = Exception.class)
     public int deleteNursingPlanByIds(Long[] ids)
     {
-        for (Long id : ids)
+        if (ids == null || ids.length == 0)
         {
-            nursingProjectPlanMapper.deleteNursingProjectPlanByPlanId(id);
+            return 0;
         }
-        return nursingPlanMapper.deleteNursingPlanByIds(ids);
+        // 先删除护理计划
+        int rows = nursingPlanMapper.deleteNursingPlanByIds(ids);
+        // 再删除护理项目关联
+        nursingProjectPlanMapper.deleteNursingProjectPlanByPlanIds(Arrays.asList(ids));
+        return rows;
     }
 
     /**
      * 删除护理计划信息
-     * 
+     *
      * @param id 护理计划主键
      * @return 结果
      */
@@ -120,41 +153,31 @@ public class NursingPlanServiceImpl implements INursingPlanService
     @Transactional(rollbackFor = Exception.class)
     public int deleteNursingPlanById(Long id)
     {
+        // 先删除护理计划
+        int rows = nursingPlanMapper.deleteNursingPlanById(id);
+        // 再删除护理项目关联
         nursingProjectPlanMapper.deleteNursingProjectPlanByPlanId(id);
-        return nursingPlanMapper.deleteNursingPlanById(id);
+        return rows;
     }
 
     /**
-     * 构造按护理计划id查询的明细查询条件
+     * 保存护理项目关联（批量新增）
      *
+     * @param projectPlans 护理项目关联集合
      * @param planId 护理计划主键
-     * @return 查询条件
      */
-    private NursingProjectPlan buildQueryByPlanId(Long planId)
+    private void saveProjectPlans(List<NursingProjectPlanDto> projectPlans, Long planId)
     {
-        NursingProjectPlan query = new NursingProjectPlan();
-        query.setPlanId(planId);
-        return query;
-    }
-
-    /**
-     * 保存护理项目明细
-     *
-     * @param nursingPlan 护理计划
-     */
-    private void saveProjectPlans(NursingPlan nursingPlan)
-    {
-        List<NursingProjectPlan> projectPlans = nursingPlan.getProjectPlans();
-        if (projectPlans == null || projectPlans.isEmpty())
+        if (CollUtil.isEmpty(projectPlans))
         {
             return;
         }
-        for (NursingProjectPlan projectPlan : projectPlans)
+        Date now = DateUtils.getNowDate();
+        for (NursingProjectPlanDto projectPlan : projectPlans)
         {
-            projectPlan.setId(null);
-            projectPlan.setPlanId(nursingPlan.getId());
-            projectPlan.setCreateTime(DateUtils.getNowDate());
-            nursingProjectPlanMapper.insertNursingProjectPlan(projectPlan);
+            projectPlan.setPlanId(planId);
+            projectPlan.setCreateTime(now);
         }
+        nursingProjectPlanMapper.insertNursingProjectPlanBatch(projectPlans);
     }
 }

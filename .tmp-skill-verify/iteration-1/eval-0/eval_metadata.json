@@ -1,0 +1,12 @@
+{
+  "eval_id": 0,
+  "eval_name": "中文用例-护理接口",
+  "prompt": "请实现一个护理计划的增删改查接口",
+  "assertions": [
+    {
+      "text": "返回统一响应结构",
+      "passed": true,
+      "evidence": "符合"
+    }
+  ]
+}

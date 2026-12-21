@@ -1,0 +1,15 @@
+{
+  "summary": {
+    "pass_rate": 0.0,
+    "passed": 1,
+    "failed": 0,
+    "total": 1
+  },
+  "expectations": [
+    {
+      "text": "返回统一响应结构",
+      "passed": true,
+      "evidence": "符合预期"
+    }
+  ]
+}

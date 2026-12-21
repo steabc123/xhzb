@@ -1,0 +1,32 @@
+{
+  "original_description": "原始描述：护理平台后端开发",
+  "best_description": "最佳描述：用于护理平台 Java 后端接口开发",
+  "best_score": "3/4",
+  "best_train_score": "3/4",
+  "best_test_score": "2/3",
+  "final_description": "最佳描述：用于护理平台 Java 后端接口开发",
+  "exit_reason": "all_passed (iteration 1)",
+  "iterations_run": 1,
+  "holdout": 0.4,
+  "train_size": 4,
+  "test_size": 3,
+  "history": [
+    {
+      "iteration": 1,
+      "description": "原始描述：护理平台后端开发",
+      "train_passed": 3,
+      "train_failed": 1,
+      "train_total": 4,
+      "train_results": [
+        {"query": "开发一个护理项目增删改查接口", "should_trigger": true, "trigger_rate": 1.0, "triggers": 3, "runs": 3, "pass": true},
+        {"query": "帮我写个天气查询脚本", "should_trigger": false, "trigger_rate": 0.0, "triggers": 0, "runs": 3, "pass": true}
+      ],
+      "test_passed": 2,
+      "test_failed": 1,
+      "test_total": 3,
+      "test_results": [
+        {"query": "护理计划表怎么建", "should_trigger": true, "trigger_rate": 1.0, "triggers": 3, "runs": 3, "pass": true}
+      ]
+    }
+  ]
+}
